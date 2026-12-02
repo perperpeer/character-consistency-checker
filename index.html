@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>人设逻辑校验器 · 短剧编剧助手</title>
+  <meta name="description" content="纯前端短剧人设逻辑校验工具：OOC 检测、伏笔回收、台词风格、戏份占比、时间线、敏感内容、人物关系图谱。">
+  <!-- 样式表：单独文件，便于课程项目讲解 -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- ===== 顶部栏 ===== -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">校</span>
+      <div class="brand-text">
+        <h1>人设逻辑校验器</h1>
+        <p>短剧编剧 · 人物设定与剧情一致性自检工具</p>
+      </div>
+    </div>
+    <div class="top-meta">
+      <span class="mode-chip" id="modeChip">离线规则模式</span>
+      <span class="top-tip">纯前端 · 双击即用 · 无需安装</span>
+    </div>
+  </header>
+
+  <main class="layout">
+
+    <!-- ===== 左侧：输入区 ===== -->
+    <section class="panel input-panel">
+      <div class="panel-head">
+        <h2>输入区</h2>
+        <button type="button" id="demoBtn" class="link-btn">载入示例文本</button>
+      </div>
+
+      <div class="panel-scroll">
+
+        <label class="field-label" for="personaInput">
+          ① 人物人设设定
+          <span class="field-hint">性格 / 身份 / 习惯 / 禁忌 / 三观 / 说话风格 / 人物关系预设</span>
+        </label>
+        <textarea id="personaInput" spellcheck="false" placeholder="示例：&#10;【林霜】&#10;姓名：林霜&#10;性格：冷静、克制、内敛，从不失控&#10;身份：刑警队长，从业八年&#10;习惯：每天晨跑，喝黑咖啡，说话前先看表&#10;禁忌：绝不撒谎、不碰酒精&#10;三观：程序正义高于一切&#10;说话风格：简短、命令式、不带脏话&#10;口头禅：按程序来&#10;人物关系：与沈砚是师徒；与林建国是父女；与陆明是敌对"></textarea>
+        <div class="field-foot"><span id="personaCount">0 字</span><span>支持用【角色名】分段填写多个人物</span></div>
+
+        <label class="field-label" for="plotInput">
+          ② 短剧剧情 / 台词正文
+          <span class="field-hint">可粘贴单集或片段，含舞台提示、时间、台词</span>
+        </label>
+        <textarea id="plotInput" spellcheck="false" placeholder="示例：&#10;【第一场 夜 内 审讯室】&#10;三年前，林霜刚满 24 岁。&#10;林霜：按程序来，把记录调出来。&#10;沈砚：师父，那枚旧徽章我悄悄收着，总有一天会用到。&#10;陆明：你别太狂了，废物。&#10;林霜暴怒，一拳砸在桌上，破口大骂。&#10;……"></textarea>
+        <div class="field-foot"><span id="plotCount">0 字</span><span>台词建议写成「角色名：内容」便于识别</span></div>
+
+        <!-- 按钮组 -->
+        <div class="btn-row">
+          <button type="button" id="runBtn" class="btn btn-primary">开始检测</button>
+          <button type="button" id="clearBtn" class="btn">清空</button>
+          <button type="button" id="copyBtn" class="btn">复制报告</button>
+          <button type="button" id="exportBtn" class="btn">导出 TXT</button>
+        </div>
+
+        <!-- API 配置：收起式，默认不占主界面空间 -->
+        <details class="api-config" id="apiConfig">
+          <summary>
+            <span>API 配置（可选 · 开启后获得深度分析）</span>
+            <span class="api-state" id="apiState">未开启</span>
+          </summary>
+          <div class="api-body">
+            <label class="switch-row">
+              <input type="checkbox" id="apiToggle">
+              <span>开启 AI 深度分析</span>
+            </label>
+
+            <label class="cfg-label" for="apiBase">接口地址 Base URL
+              <input type="text" id="apiBase" value="https://api.openai.com/v1" placeholder="https://api.openai.com/v1" spellcheck="false">
+            </label>
+            <label class="cfg-label" for="apiKey">API Key
+              <input type="password" id="apiKey" placeholder="sk-..." spellcheck="false">
+            </label>
+            <label class="cfg-label" for="apiModel">模型名称
+              <input type="text" id="apiModel" value="gpt-4o-mini" placeholder="gpt-4o-mini" spellcheck="false">
+            </label>
+
+            <p class="cfg-note">
+              兼容 OpenAI <code>/chat/completions</code> 格式的大模型服务均可使用（如 OpenAI、DeepSeek、通义、Moonshot 等，填对应 Base URL 与模型名即可）。
+              配置仅保存在本机浏览器，关闭开关时全部功能纯本地运行、不联网。
+              浏览器直连第三方接口可能受对方 CORS 策略限制，若请求失败会自动回退到离线报告。
+            </p>
+          </div>
+        </details>
+
+        <!-- 运行规则说明 -->
+        <div class="panel-note">
+          <strong>运行规则</strong>
+          <p><b>离线模式</b>（不填 API）：本地规则筛查，输出基础报告，完全可用。<br>
+             <b>API 模式</b>：调用大模型深度分析，改写质量更高，报告更细致。</p>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ===== 右侧：报告区 ===== -->
+    <section class="panel result-panel">
+      <div class="panel-head">
+        <h2>检测报告</h2>
+        <span id="reportStamp" class="stamp">尚未生成</span>
+      </div>
+      <div class="panel-scroll">
+        <div id="report" class="report">
+          <!-- 初始空状态 -->
+          <div class="empty-state">
+            <div class="empty-icon">◻</div>
+            <h3>等待检测</h3>
+            <p>左侧填入人设设定与剧情正文，点击「开始检测」生成报告。</p>
+            <ul>
+              <li>人设 OOC &amp; 行为逻辑冲突</li>
+              <li>伏笔回收情况</li>
+              <li>台词风格一致性问题</li>
+              <li>角色台词统计结果</li>
+              <li>时间线矛盾问题</li>
+              <li>人物关系梳理与冲突</li>
+              <li>敏感风险提示</li>
+              <li>综合修改建议 + 可选剧情改写版本</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 轻提示 -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- ===== 脚本：普通 script 标签，按顺序加载，file:// 双击可直接运行 ===== -->
+  <script src="rules.js"></script>
+  <script src="engine.js"></script>
+  <script src="api.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
